@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SlopScript Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 1rem;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 2rem;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            background: #1a1a1a;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4ade80;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #888;
+            margin-top: 0.25rem;
+        }
+
+        .editors {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 768px) {
+            .editors {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .editor-panel {
+            background: #1a1a1a;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            background: #252525;
+            border-bottom: 1px solid #333;
+        }
+
+        .editor-title {
+            font-weight: 600;
+        }
+
+        .token-badge {
+            background: #333;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            color: #4ade80;
+        }
+
+        textarea, .output {
+            width: 100%;
+            min-height: 400px;
+            padding: 1rem;
+            background: transparent;
+            border: none;
+            color: #e0e0e0;
+            font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+            font-size: 0.875rem;
+            line-height: 1.6;
+            resize: vertical;
+        }
+
+        textarea {
+            outline: none;
+        }
+
+        textarea::placeholder {
+            color: #555;
+        }
+
+        .output {
+            white-space: pre-wrap;
+            overflow-y: auto;
+        }
+
+        .error {
+            background: #2d1b1b;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1.5rem auto;
+            max-width: 1400px;
+            color: #f87171;
+            display: none;
+        }
+
+        .error.visible {
+            display: block;
+        }
+
+        .error-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .error-message {
+            font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <h1>SlopScript</h1>
+    <p class="subtitle">Minimal syntax for maximum token savings</p>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-value" id="slop-tokens">0</div>
+            <div class="stat-label">SlopScript Tokens</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="python-tokens">0</div>
+            <div class="stat-label">Python Tokens</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="savings">0</div>
+            <div class="stat-label">Tokens Saved</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="savings-percent">0%</div>
+            <div class="stat-label">Reduction</div>
+        </div>
+    </div>
+
+    <div class="error" id="error">
+        <div class="error-title">Error</div>
+        <div class="error-message" id="error-message"></div>
+    </div>
+
+    <div class="editors">
+        <div class="editor-panel">
+            <div class="editor-header">
+                <span class="editor-title">SlopScript</span>
+                <span class="token-badge" id="slop-badge">0 tokens</span>
+            </div>
+            <textarea id="input" placeholder="Enter SlopScript code..."></textarea>
+        </div>
+        <div class="editor-panel">
+            <div class="editor-header">
+                <span class="editor-title">Python Output</span>
+                <span class="token-badge" id="python-badge">0 tokens</span>
+            </div>
+            <div class="output" id="output"></div>
+        </div>
+    </div>
+
+    <script>
+        const input = document.getElementById('input');
+        const output = document.getElementById('output');
+        const errorDiv = document.getElementById('error');
+        const errorMessage = document.getElementById('error-message');
+        const slopTokens = document.getElementById('slop-tokens');
+        const pythonTokens = document.getElementById('python-tokens');
+        const savings = document.getElementById('savings');
+        const savingsPercent = document.getElementById('savings-percent');
+        const slopBadge = document.getElementById('slop-badge');
+        const pythonBadge = document.getElementById('python-badge');
+
+        // Default example code
+        const defaultCode = `main():
+  secret=42
+  guess=0
+  @ guess!=secret:
+    guess=%<"Guess: "
+    ? guess<secret:
+      >"Too low"
+    |? guess>secret:
+      >"Too high"
+  >"Correct!"
+
+main()`;
+
+        input.value = defaultCode;
+
+        let debounceTimer;
+
+        async function transpile() {
+            const source = input.value;
+
+            try {
+                const response = await fetch('/api/transpile', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ source }),
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    errorMessage.textContent = data.error;
+                    errorDiv.classList.add('visible');
+                    output.textContent = '';
+                } else {
+                    errorDiv.classList.remove('visible');
+                    output.textContent = data.python;
+
+                    slopTokens.textContent = data.slop_tokens;
+                    pythonTokens.textContent = data.python_tokens;
+                    savings.textContent = data.savings;
+                    savingsPercent.textContent = data.savings_percent.toFixed(1) + '%';
+                    slopBadge.textContent = data.slop_tokens + ' tokens';
+                    pythonBadge.textContent = data.python_tokens + ' tokens';
+                }
+            } catch (err) {
+                errorMessage.textContent = 'Network error: ' + err.message;
+                errorDiv.classList.add('visible');
+            }
+        }
+
+        input.addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(transpile, 300);
+        });
+
+        // Initial transpile
+        transpile();
+    </script>
+</body>
+</html>
