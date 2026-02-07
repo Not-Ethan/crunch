@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSv2 // Stack-Based Token Minimizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #000;
+            --surface: #0a0a0a;
+            --border: #1a1a1a;
+            --text: #fff;
+            --dim: #666;
+            --accent: #0f0;
+            --accent2: #0ff;
+            --warning: #f00;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'IBM Plex Mono', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Matrix-style background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(0,255,0,0.1) 0%, transparent 50%),
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,0,0.03) 2px, rgba(0,255,0,0.03) 4px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .logo {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-shadow: 0 0 30px var(--accent), 0 0 60px var(--accent);
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--dim);
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        /* Giant savings display */
+        .savings-hero {
+            text-align: center;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            background: linear-gradient(180deg, rgba(0,255,0,0.1) 0%, transparent 100%);
+            border: 1px solid var(--accent);
+            border-radius: 4px;
+        }
+
+        .savings-number {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 6rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-shadow: 0 0 40px var(--accent);
+            line-height: 1;
+        }
+
+        .savings-label {
+            font-size: 0.9rem;
+            color: var(--dim);
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            margin-top: 0.5rem;
+        }
+
+        .token-compare {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            margin-top: 1.5rem;
+        }
+
+        .token-stat {
+            text-align: center;
+        }
+
+        .token-stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .token-stat-label {
+            font-size: 0.7rem;
+            color: var(--dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .ssv2-stat { color: var(--accent); }
+        .python-stat { color: var(--accent2); }
+
+        /* Editors */
+        .editors {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 900px) {
+            .editors { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            background: #111;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .panel-header .label { color: var(--dim); }
+        .panel-header .tokens { color: var(--accent); }
+
+        .ssv2-panel .panel-header { border-top: 2px solid var(--accent); }
+        .python-panel .panel-header { border-top: 2px solid var(--accent2); }
+        .python-panel .tokens { color: var(--accent2); }
+
+        textarea, .output {
+            width: 100%;
+            min-height: 300px;
+            padding: 1rem;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            resize: vertical;
+            outline: none;
+        }
+
+        textarea { color: var(--accent); }
+        .output { color: var(--accent2); white-space: pre; overflow: auto; }
+
+        /* Console output */
+        .console {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .console-header {
+            color: var(--dim);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+        }
+
+        .console-output {
+            color: var(--accent);
+        }
+
+        .console-result {
+            color: var(--accent2);
+            margin-top: 0.5rem;
+        }
+
+        .error {
+            color: var(--warning);
+            padding: 1rem;
+            background: rgba(255,0,0,0.1);
+            border: 1px solid var(--warning);
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .error.visible { display: block; }
+
+        /* Reference */
+        .reference {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+
+        .reference h3 {
+            color: var(--dim);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            margin-bottom: 1rem;
+        }
+
+        .ref-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 0.5rem;
+            font-size: 0.75rem;
+        }
+
+        .ref-item {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .ref-sym { color: var(--accent); font-weight: 600; min-width: 2rem; }
+        .ref-desc { color: var(--dim); }
+
+        /* Examples */
+        .examples {
+            margin-top: 1rem;
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .example-btn {
+            padding: 0.4rem 0.8rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            color: var(--dim);
+            font-family: inherit;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .example-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo">SSv2</h1>
+            <p class="subtitle">Stack-Based Token Minimizer for LLMs</p>
+        </header>
+
+        <div class="savings-hero">
+            <div class="savings-number" id="savings-pct">0%</div>
+            <div class="savings-label">Token Reduction</div>
+            <div class="token-compare">
+                <div class="token-stat ssv2-stat">
+                    <div class="token-stat-value" id="ssv2-tokens">0</div>
+                    <div class="token-stat-label">SSv2 Tokens</div>
+                </div>
+                <div class="token-stat python-stat">
+                    <div class="token-stat-value" id="python-tokens">0</div>
+                    <div class="token-stat-label">Python Tokens</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="examples">
+            <span style="color: var(--dim); font-size: 0.7rem; margin-right: 0.5rem;">Examples:</span>
+            <button class="example-btn" data-code="F{_2&lt;?{}{_1-F\2-F+}}10F;">Fib(10)</button>
+            <button class="example-btn" data-code="G{_2&lt;?{.1}{_1-G*}}6G;">Fact(6)</button>
+            <button class="example-btn" data-code="5 3+;">5 + 3</button>
+            <button class="example-btn" data-code="E{2%0=}7E;">Is Even</button>
+            <button class="example-btn" data-code="M{\_>?{.}{\}.}8 5M;">Max(8,5)</button>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="editors">
+            <div class="panel ssv2-panel">
+                <div class="panel-header">
+                    <span class="label">SSv2 Input</span>
+                    <span class="tokens"><span id="ssv2-badge">0</span> tokens</span>
+                </div>
+                <textarea id="input" spellcheck="false" placeholder="Enter SSv2 code...">F{_2<?{}{_1-F\2-F+}}10F;</textarea>
+            </div>
+            <div class="panel python-panel">
+                <div class="panel-header">
+                    <span class="label">Python Equivalent</span>
+                    <span class="tokens"><span id="python-badge">0</span> tokens</span>
+                </div>
+                <div class="output" id="output"></div>
+            </div>
+        </div>
+
+        <div class="console">
+            <div class="console-header">Output</div>
+            <div class="console-output" id="console-output"></div>
+            <div class="console-result" id="console-result"></div>
+        </div>
+
+        <div class="reference">
+            <h3>SSv2 Quick Reference</h3>
+            <div class="ref-grid">
+                <div class="ref-item"><span class="ref-sym">0-9</span><span class="ref-desc">push number</span></div>
+                <div class="ref-item"><span class="ref-sym">a-z</span><span class="ref-desc">variable</span></div>
+                <div class="ref-item"><span class="ref-sym">a:</span><span class="ref-desc">store in a</span></div>
+                <div class="ref-item"><span class="ref-sym">A-Z</span><span class="ref-desc">call function</span></div>
+                <div class="ref-item"><span class="ref-sym">A{}</span><span class="ref-desc">define func</span></div>
+                <div class="ref-item"><span class="ref-sym">+-*/%</span><span class="ref-desc">arithmetic</span></div>
+                <div class="ref-item"><span class="ref-sym"><>=</span><span class="ref-desc">compare</span></div>
+                <div class="ref-item"><span class="ref-sym">?{}{}</span><span class="ref-desc">if-else</span></div>
+                <div class="ref-item"><span class="ref-sym">@{}</span><span class="ref-desc">while</span></div>
+                <div class="ref-item"><span class="ref-sym">_</span><span class="ref-desc">dup</span></div>
+                <div class="ref-item"><span class="ref-sym">.</span><span class="ref-desc">drop</span></div>
+                <div class="ref-item"><span class="ref-sym">\</span><span class="ref-desc">swap</span></div>
+                <div class="ref-item"><span class="ref-sym">;</span><span class="ref-desc">print</span></div>
+                <div class="ref-item"><span class="ref-sym">^</span><span class="ref-desc">return</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const input = document.getElementById('input');
+        const output = document.getElementById('output');
+        const errorDiv = document.getElementById('error');
+        const consoleOutput = document.getElementById('console-output');
+        const consoleResult = document.getElementById('console-result');
+        const savingsPct = document.getElementById('savings-pct');
+        const ssv2Tokens = document.getElementById('ssv2-tokens');
+        const pythonTokens = document.getElementById('python-tokens');
+        const ssv2Badge = document.getElementById('ssv2-badge');
+        const pythonBadge = document.getElementById('python-badge');
+
+        let debounce;
+
+        async function execute() {
+            const code = input.value;
+
+            try {
+                const res = await fetch('/api/execute', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+
+                const data = await res.json();
+
+                if (data.error) {
+                    errorDiv.textContent = data.error;
+                    errorDiv.classList.add('visible');
+                } else {
+                    errorDiv.classList.remove('visible');
+                    output.textContent = data.python;
+                    consoleOutput.textContent = data.output.length ? data.output.join('\n') : '(no output)';
+                    consoleResult.textContent = data.result ? `→ ${data.result}` : '';
+
+                    ssv2Tokens.textContent = data.ssv2_tokens;
+                    pythonTokens.textContent = data.python_tokens;
+                    ssv2Badge.textContent = data.ssv2_tokens;
+                    pythonBadge.textContent = data.python_tokens;
+                    savingsPct.textContent = data.savings_percent + '%';
+                }
+            } catch (e) {
+                errorDiv.textContent = 'Connection error';
+                errorDiv.classList.add('visible');
+            }
+        }
+
+        input.addEventListener('input', () => {
+            clearTimeout(debounce);
+            debounce = setTimeout(execute, 300);
+        });
+
+        // Example buttons
+        document.querySelectorAll('.example-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                input.value = btn.dataset.code;
+                execute();
+            });
+        });
+
+        // Initial execute
+        execute();
+    </script>
+</body>
+</html>
