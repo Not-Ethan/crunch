@@ -1,0 +1,141 @@
+// SlopScript Grammar
+
+start: (_NL* statement)*
+
+?statement: function_def
+          | if_stmt
+          | while_stmt
+          | for_stmt
+          | return_stmt
+          | print_stmt
+          | assign_stmt
+          | expr_stmt
+
+function_def: NAME LPAR params? RPAR ":" block
+
+params: NAME ("," NAME)*
+
+block: _NL _INDENT statement+ _DEDENT
+
+if_stmt: "?" expr ":" block elif_clause* else_clause?
+elif_clause: "|?" expr ":" block
+else_clause: "|:" block
+
+while_stmt: "@" expr ":" block
+
+// For loops: # i 10: (range to 10), # i 1..10: (range 1 to 10), # i lst: (each)
+for_stmt: "#" NAME for_iter ":" block
+for_iter: for_range_end
+        | for_range_start_end
+
+for_range_end: NUMBER
+for_range_start_end: NUMBER ".." NUMBER
+
+return_stmt: "^" expr? _NL
+
+// Use GT terminal for print (also used as comparison op)
+print_stmt: GT expr _NL
+
+assign_stmt: NAME ASSIGN_OP expr _NL
+
+expr_stmt: expr _NL
+
+?expr: or_expr
+
+?or_expr: and_expr (OR and_expr)*
+
+?and_expr: not_expr (AND not_expr)*
+
+?not_expr: "!" not_expr -> not_op
+         | comparison
+
+// Comparison uses comparison_op rule to include GT and LT
+?comparison: arith_expr (comparison_op arith_expr)*
+
+comparison_op: EQ | NEQ | LTE | GTE | LT | GT
+
+?arith_expr: term ((ADD|SUB) term)*
+
+?term: factor ((MUL|DIV|MOD) factor)*
+
+?factor: (ADD | SUB) factor -> unary
+       | power
+
+?power: postfix (POW factor)?
+
+// Postfix expressions (indexing)
+?postfix: postfix LSQB expr RSQB -> index_access
+        | atom
+
+?atom: LPAR expr RPAR           -> group
+     | input_expr
+     | length_expr
+     | int_cast
+     | str_cast
+     | list_literal
+     | NAME LPAR args? RPAR     -> call
+     | NAME                     -> var
+     | FLOAT                    -> float_num
+     | NUMBER                   -> number
+     | STRING                   -> string
+     | "T"                      -> true
+     | "F"                      -> false
+     | "N"                      -> none
+
+// Use LT terminal for input (also used as comparison op)
+input_expr: LT expr
+
+length_expr: LEN_OP postfix
+
+int_cast: INT_CAST postfix
+
+str_cast: STR_CAST postfix
+
+list_literal: LSQB (expr ("," expr)*)? RSQB
+
+args: expr ("," expr)*
+
+// Operators as terminals
+ASSIGN_OP: "=" | "+=" | "-="
+
+// Comparison operators - define individually so they can be shared
+EQ: "=="
+NEQ: "!="
+LTE: "<="
+GTE: ">="
+LT: "<"
+GT: ">"
+
+ADD: "+"
+SUB: "-"
+MUL: "*"
+DIV: "/"
+MOD.1: "%"
+POW: "**"
+OR: "|"
+AND: "&"
+LEN_OP.2: "#"
+INT_CAST.1: "%"
+STR_CAST: "$"
+
+LPAR: "("
+RPAR: ")"
+LSQB: "["
+RSQB: "]"
+
+COMMENT: ";" /[^\n]/*
+
+STRING: /"[^"]*"/
+
+FLOAT.2: /\d+\.\d+/
+NUMBER: /\d+/
+
+%import common.CNAME -> NAME
+%import common.WS_INLINE
+
+%declare _INDENT _DEDENT
+
+%ignore WS_INLINE
+%ignore COMMENT
+%ignore /[\t \f]+/ _NL
+_NL: /(\r?\n[\t ]*)+/
