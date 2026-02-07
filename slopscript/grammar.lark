@@ -18,7 +18,7 @@ params: NAME ("," NAME)*
 block: _NL _INDENT statement+ _DEDENT
 
 if_stmt: "?" expr ":" block elif_clause* else_clause?
-elif_clause: "|?" expr ":" block
+elif_clause: "|" expr ":" block
 else_clause: "|:" block
 
 while_stmt: "@" expr ":" block
@@ -95,14 +95,12 @@ list_literal: LSQB (expr ("," expr)*)? RSQB
 
 args: expr ("," expr)*
 
-// Operators as terminals
+// Operators as terminals - multi-char ops need higher priority
+EQ.2: "=="
+NEQ.2: "!="
+LTE.2: "<="
+GTE.2: ">="
 ASSIGN_OP: "=" | "+=" | "-="
-
-// Comparison operators - define individually so they can be shared
-EQ: "=="
-NEQ: "!="
-LTE: "<="
-GTE: ">="
 LT: "<"
 GT: ">"
 
@@ -115,7 +113,7 @@ POW: "**"
 OR: "|"
 AND: "&"
 LEN_OP.2: "#"
-INT_CAST.1: "%"
+INT_CAST: "~"
 STR_CAST: "$"
 
 LPAR: "("

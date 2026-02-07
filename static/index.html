@@ -3,8 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SlopScript Demo</title>
+    <title>SlopScript // Token-Optimized Language</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg-deep: #0a0a0f;
+            --bg-panel: #0d0d14;
+            --bg-elevated: #12121a;
+            --border: #1a1a2e;
+            --text-primary: #e8e8f0;
+            --text-dim: #6a6a8a;
+            --text-muted: #3a3a5a;
+            --accent-cyan: #00f5ff;
+            --accent-magenta: #ff00aa;
+            --accent-green: #00ff88;
+            --accent-amber: #ffaa00;
+            --glow-cyan: 0 0 20px rgba(0, 245, 255, 0.4);
+            --glow-magenta: 0 0 20px rgba(255, 0, 170, 0.4);
+            --glow-green: 0 0 30px rgba(0, 255, 136, 0.5);
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -12,187 +32,597 @@
         }
 
         body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background: #0f0f0f;
-            color: #e0e0e0;
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-deep);
+            color: var(--text-primary);
             min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Scanline overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.1) 2px,
+                rgba(0, 0, 0, 0.1) 4px
+            );
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        /* Grid background */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                linear-gradient(rgba(0, 245, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 245, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
             padding: 2rem;
         }
 
-        h1 {
+        /* Header */
+        header {
             text-align: center;
-            margin-bottom: 1rem;
-            font-size: 2rem;
+            margin-bottom: 3rem;
+            position: relative;
         }
 
-        .subtitle {
-            text-align: center;
-            color: #888;
-            margin-bottom: 2rem;
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            font-weight: 900;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-magenta) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: var(--glow-cyan);
+            animation: logoGlow 3s ease-in-out infinite alternate;
+            position: relative;
         }
 
-        .stats {
+        .logo::after {
+            content: 'SLOPSCRIPT';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-magenta) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: blur(20px);
+            opacity: 0.5;
+            z-index: -1;
+        }
+
+        @keyframes logoGlow {
+            from { filter: drop-shadow(0 0 20px rgba(0, 245, 255, 0.5)); }
+            to { filter: drop-shadow(0 0 40px rgba(255, 0, 170, 0.5)); }
+        }
+
+        .tagline {
+            font-size: 0.875rem;
+            color: var(--text-dim);
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            margin-top: 0.75rem;
+        }
+
+        .tagline span {
+            color: var(--accent-cyan);
+        }
+
+        /* Stats Hero */
+        .stats-hero {
             display: flex;
             justify-content: center;
-            gap: 2rem;
-            margin-bottom: 1.5rem;
-            flex-wrap: wrap;
+            align-items: stretch;
+            gap: 1px;
+            margin-bottom: 2.5rem;
+            background: var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
         }
 
-        .stat {
-            background: #1a1a1a;
-            padding: 1rem 1.5rem;
-            border-radius: 8px;
+        .stat-block {
+            flex: 1;
+            background: var(--bg-panel);
+            padding: 1.5rem 2rem;
             text-align: center;
+            position: relative;
+            transition: background 0.3s ease;
         }
 
-        .stat-value {
-            font-size: 1.5rem;
-            font-weight: bold;
-            color: #4ade80;
+        .stat-block:hover {
+            background: var(--bg-elevated);
+        }
+
+        .stat-block.highlight {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1) 0%, rgba(0, 245, 255, 0.05) 100%);
+        }
+
+        .stat-block.highlight .stat-value {
+            color: var(--accent-green);
+            text-shadow: var(--glow-green);
         }
 
         .stat-label {
-            font-size: 0.875rem;
-            color: #888;
-            margin-top: 0.25rem;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            margin-bottom: 0.5rem;
         }
 
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .stat-value.counting {
+            animation: countPulse 0.15s ease-out;
+        }
+
+        @keyframes countPulse {
+            0% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .stat-unit {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-left: 0.25rem;
+        }
+
+        /* Arrow indicator between editors */
+        .transpile-flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .flow-line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border), transparent);
+        }
+
+        .flow-arrow {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .flow-arrow svg {
+            width: 24px;
+            height: 24px;
+            color: var(--accent-cyan);
+            animation: arrowPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes arrowPulse {
+            0%, 100% { opacity: 0.5; transform: translateX(0); }
+            50% { opacity: 1; transform: translateX(4px); }
+        }
+
+        /* Editors Grid */
         .editors {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 1.5rem;
-            max-width: 1400px;
-            margin: 0 auto;
         }
 
-        @media (max-width: 768px) {
+        @media (max-width: 900px) {
             .editors {
                 grid-template-columns: 1fr;
             }
         }
 
         .editor-panel {
-            background: #1a1a1a;
-            border-radius: 8px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
             overflow: hidden;
+            position: relative;
+        }
+
+        .editor-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+            opacity: 0.5;
+        }
+
+        .editor-panel.output-panel::before {
+            background: linear-gradient(90deg, transparent, var(--accent-green), transparent);
         }
 
         .editor-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0.75rem 1rem;
-            background: #252525;
-            border-bottom: 1px solid #333;
+            padding: 1rem 1.25rem;
+            background: var(--bg-elevated);
+            border-bottom: 1px solid var(--border);
         }
 
         .editor-title {
-            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .editor-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            box-shadow: 0 0 8px var(--accent-cyan);
+            animation: dotPulse 2s ease-in-out infinite;
+        }
+
+        .output-panel .editor-dot {
+            background: var(--accent-green);
+            box-shadow: 0 0 8px var(--accent-green);
+        }
+
+        @keyframes dotPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .editor-name {
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-primary);
         }
 
         .token-badge {
-            background: #333;
-            padding: 0.25rem 0.75rem;
-            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.35rem 0.75rem;
+            background: rgba(0, 245, 255, 0.1);
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            border-radius: 20px;
+            font-size: 0.7rem;
+            color: var(--accent-cyan);
+            font-weight: 500;
+        }
+
+        .output-panel .token-badge {
+            background: rgba(0, 255, 136, 0.1);
+            border-color: rgba(0, 255, 136, 0.2);
+            color: var(--accent-green);
+        }
+
+        .editor-content {
+            position: relative;
+            min-height: 450px;
+        }
+
+        /* Line numbers gutter */
+        .line-numbers {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3rem;
+            padding: 1rem 0.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-right: 1px solid var(--border);
             font-size: 0.75rem;
-            color: #4ade80;
+            line-height: 1.7;
+            color: var(--text-muted);
+            text-align: right;
+            user-select: none;
+            overflow: hidden;
         }
 
         textarea, .output {
             width: 100%;
-            min-height: 400px;
-            padding: 1rem;
+            min-height: 450px;
+            padding: 1rem 1rem 1rem 4rem;
             background: transparent;
             border: none;
-            color: #e0e0e0;
-            font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
             font-size: 0.875rem;
-            line-height: 1.6;
-            resize: vertical;
-        }
-
-        textarea {
+            line-height: 1.7;
+            resize: none;
             outline: none;
         }
 
         textarea::placeholder {
-            color: #555;
+            color: var(--text-muted);
         }
 
         .output {
-            white-space: pre-wrap;
-            overflow-y: auto;
+            white-space: pre;
+            overflow: auto;
+            color: var(--accent-green);
         }
 
+        /* Error display */
         .error {
-            background: #2d1b1b;
+            margin: 0 1.5rem 1.5rem;
+            padding: 1rem 1.25rem;
+            background: rgba(255, 0, 100, 0.1);
+            border: 1px solid rgba(255, 0, 100, 0.3);
             border-radius: 8px;
-            padding: 1rem;
-            margin: 1.5rem auto;
-            max-width: 1400px;
-            color: #f87171;
             display: none;
         }
 
         .error.visible {
             display: block;
+            animation: errorSlide 0.3s ease-out;
         }
 
-        .error-title {
-            font-weight: 600;
+        @keyframes errorSlide {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .error-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
             margin-bottom: 0.5rem;
+            color: var(--accent-magenta);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
         }
 
         .error-message {
-            font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
-            font-size: 0.875rem;
+            color: #ff6688;
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+
+        /* Syntax reference */
+        .syntax-ref {
+            margin-top: 2.5rem;
+            padding: 1.5rem;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .syntax-ref h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            margin-bottom: 1rem;
+        }
+
+        .syntax-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .syntax-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 0.75rem;
+            background: var(--bg-elevated);
+            border-radius: 6px;
+            font-size: 0.75rem;
+        }
+
+        .syntax-symbol {
+            font-weight: 700;
+            color: var(--accent-amber);
+            min-width: 2rem;
+        }
+
+        .syntax-arrow {
+            color: var(--text-muted);
+        }
+
+        .syntax-meaning {
+            color: var(--text-dim);
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 3rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            letter-spacing: 0.1em;
+        }
+
+        footer a {
+            color: var(--accent-cyan);
+            text-decoration: none;
         }
     </style>
 </head>
 <body>
-    <h1>SlopScript</h1>
-    <p class="subtitle">Minimal syntax for maximum token savings</p>
+    <div class="container">
+        <header>
+            <h1 class="logo">SlopScript</h1>
+            <p class="tagline">Minimal syntax <span>//</span> Maximum token savings</p>
+        </header>
 
-    <div class="stats">
-        <div class="stat">
-            <div class="stat-value" id="slop-tokens">0</div>
-            <div class="stat-label">SlopScript Tokens</div>
-        </div>
-        <div class="stat">
-            <div class="stat-value" id="python-tokens">0</div>
-            <div class="stat-label">Python Tokens</div>
-        </div>
-        <div class="stat">
-            <div class="stat-value" id="savings">0</div>
-            <div class="stat-label">Tokens Saved</div>
-        </div>
-        <div class="stat">
-            <div class="stat-value" id="savings-percent">0%</div>
-            <div class="stat-label">Reduction</div>
-        </div>
-    </div>
-
-    <div class="error" id="error">
-        <div class="error-title">Error</div>
-        <div class="error-message" id="error-message"></div>
-    </div>
-
-    <div class="editors">
-        <div class="editor-panel">
-            <div class="editor-header">
-                <span class="editor-title">SlopScript</span>
-                <span class="token-badge" id="slop-badge">0 tokens</span>
+        <div class="stats-hero">
+            <div class="stat-block">
+                <div class="stat-label">Input Tokens</div>
+                <div class="stat-value" id="slop-tokens">0</div>
             </div>
-            <textarea id="input" placeholder="Enter SlopScript code..."></textarea>
-        </div>
-        <div class="editor-panel">
-            <div class="editor-header">
-                <span class="editor-title">Python Output</span>
-                <span class="token-badge" id="python-badge">0 tokens</span>
+            <div class="stat-block">
+                <div class="stat-label">Output Tokens</div>
+                <div class="stat-value" id="python-tokens">0</div>
             </div>
-            <div class="output" id="output"></div>
+            <div class="stat-block">
+                <div class="stat-label">Tokens Saved</div>
+                <div class="stat-value" id="savings">0</div>
+            </div>
+            <div class="stat-block highlight">
+                <div class="stat-label">Reduction</div>
+                <div class="stat-value" id="savings-percent">0<span class="stat-unit">~</span></div>
+            </div>
         </div>
+
+        <div class="transpile-flow">
+            <div class="flow-line"></div>
+            <div class="flow-arrow">
+                <span>transpiling</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+            </div>
+            <div class="flow-line"></div>
+        </div>
+
+        <div class="error" id="error">
+            <div class="error-header">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+                </svg>
+                Parse Error
+            </div>
+            <div class="error-message" id="error-message"></div>
+        </div>
+
+        <div class="editors">
+            <div class="editor-panel">
+                <div class="editor-header">
+                    <div class="editor-title">
+                        <div class="editor-dot"></div>
+                        <span class="editor-name">SlopScript</span>
+                    </div>
+                    <div class="token-badge">
+                        <span id="slop-badge">0</span> tokens
+                    </div>
+                </div>
+                <div class="editor-content">
+                    <div class="line-numbers" id="line-numbers-input"></div>
+                    <textarea id="input" placeholder="// Enter SlopScript code..." spellcheck="false"></textarea>
+                </div>
+            </div>
+
+            <div class="editor-panel output-panel">
+                <div class="editor-header">
+                    <div class="editor-title">
+                        <div class="editor-dot"></div>
+                        <span class="editor-name">Python Output</span>
+                    </div>
+                    <div class="token-badge">
+                        <span id="python-badge">0</span> tokens
+                    </div>
+                </div>
+                <div class="editor-content">
+                    <div class="line-numbers" id="line-numbers-output"></div>
+                    <div class="output" id="output"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="syntax-ref">
+            <h3>Quick Reference</h3>
+            <div class="syntax-grid">
+                <div class="syntax-item">
+                    <span class="syntax-symbol">?</span>
+                    <span class="syntax-arrow">→</span>
+                    <span class="syntax-meaning">if</span>
+                </div>
+                <div class="syntax-item">
+                    <span class="syntax-symbol">|</span>
+                    <span class="syntax-arrow">→</span>
+                    <span class="syntax-meaning">elif</span>
+                </div>
+                <div class="syntax-item">
+                    <span class="syntax-symbol">|:</span>
+                    <span class="syntax-arrow">→</span>
+                    <span class="syntax-meaning">else</span>
+                </div>
+                <div class="syntax-item">
+                    <span class="syntax-symbol">@</span>
+                    <span class="syntax-arrow">→</span>
+                    <span class="syntax-meaning">while</span>
+                </div>
+                <div class="syntax-item">
+                    <span class="syntax-symbol">#</span>
+                    <span class="syntax-arrow">→</span>
+                    <span class="syntax-meaning">for / len</span>
+                </div>
+                <div class="syntax-item">
+                    <span class="syntax-symbol">^</span>
+                    <span class="syntax-arrow">→</span>
+                    <span class="syntax-meaning">return</span>
+                </div>
+                <div class="syntax-item">
+                    <span class="syntax-symbol">></span>
+                    <span class="syntax-arrow">→</span>
+                    <span class="syntax-meaning">print</span>
+                </div>
+                <div class="syntax-item">
+                    <span class="syntax-symbol"><</span>
+                    <span class="syntax-arrow">→</span>
+                    <span class="syntax-meaning">input</span>
+                </div>
+                <div class="syntax-item">
+                    <span class="syntax-symbol">T F N</span>
+                    <span class="syntax-arrow">→</span>
+                    <span class="syntax-meaning">True False None</span>
+                </div>
+                <div class="syntax-item">
+                    <span class="syntax-symbol">& | !</span>
+                    <span class="syntax-arrow">→</span>
+                    <span class="syntax-meaning">and or not</span>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            Built for LLMs <span style="color: var(--accent-magenta);">//</span> Hackathon 2026
+        </footer>
     </div>
 
     <script>
@@ -206,16 +636,17 @@
         const savingsPercent = document.getElementById('savings-percent');
         const slopBadge = document.getElementById('slop-badge');
         const pythonBadge = document.getElementById('python-badge');
+        const lineNumbersInput = document.getElementById('line-numbers-input');
+        const lineNumbersOutput = document.getElementById('line-numbers-output');
 
-        // Default example code
         const defaultCode = `main():
   secret=42
   guess=0
   @ guess!=secret:
-    guess=%<"Guess: "
+    guess=~<"Guess: "
     ? guess<secret:
       >"Too low"
-    |? guess>secret:
+    | guess>secret:
       >"Too high"
   >"Correct!"
 
@@ -223,17 +654,27 @@ main()`;
 
         input.value = defaultCode;
 
+        function updateLineNumbers(text, container) {
+            const lines = text.split('\n').length;
+            container.innerHTML = Array.from({length: lines}, (_, i) => i + 1).join('<br>');
+        }
+
+        function animateValue(element, newValue) {
+            element.textContent = newValue;
+            element.classList.add('counting');
+            setTimeout(() => element.classList.remove('counting'), 150);
+        }
+
         let debounceTimer;
 
         async function transpile() {
             const source = input.value;
+            updateLineNumbers(source, lineNumbersInput);
 
             try {
                 const response = await fetch('/api/transpile', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ source }),
                 });
 
@@ -243,16 +684,18 @@ main()`;
                     errorMessage.textContent = data.error;
                     errorDiv.classList.add('visible');
                     output.textContent = '';
+                    updateLineNumbers('', lineNumbersOutput);
                 } else {
                     errorDiv.classList.remove('visible');
                     output.textContent = data.python;
+                    updateLineNumbers(data.python, lineNumbersOutput);
 
-                    slopTokens.textContent = data.slop_tokens;
-                    pythonTokens.textContent = data.python_tokens;
-                    savings.textContent = data.savings;
-                    savingsPercent.textContent = data.savings_percent.toFixed(1) + '%';
-                    slopBadge.textContent = data.slop_tokens + ' tokens';
-                    pythonBadge.textContent = data.python_tokens + ' tokens';
+                    animateValue(slopTokens, data.slop_tokens);
+                    animateValue(pythonTokens, data.python_tokens);
+                    animateValue(savings, data.savings);
+                    savingsPercent.innerHTML = data.savings_percent.toFixed(1) + '<span class="stat-unit">~</span>';
+                    slopBadge.textContent = data.slop_tokens;
+                    pythonBadge.textContent = data.python_tokens;
                 }
             } catch (err) {
                 errorMessage.textContent = 'Network error: ' + err.message;
@@ -263,6 +706,10 @@ main()`;
         input.addEventListener('input', () => {
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(transpile, 300);
+        });
+
+        input.addEventListener('scroll', () => {
+            lineNumbersInput.scrollTop = input.scrollTop;
         });
 
         // Initial transpile
