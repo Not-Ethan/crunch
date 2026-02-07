@@ -1,0 +1,18 @@
+[project]
+name = "slopscript"
+version = "0.1.0"
+description = "Token-optimized language for LLMs"
+requires-python = ">=3.11"
+dependencies = [
+    "lark>=1.1.9",
+    "tiktoken>=0.5.0",
+    "fastapi>=0.109.0",
+    "uvicorn>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
