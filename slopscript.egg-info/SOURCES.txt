@@ -1,7 +1,0 @@
-pyproject.toml
-slopscript/__init__.py
-slopscript.egg-info/PKG-INFO
-slopscript.egg-info/SOURCES.txt
-slopscript.egg-info/dependency_links.txt
-slopscript.egg-info/requires.txt
-slopscript.egg-info/top_level.txt
