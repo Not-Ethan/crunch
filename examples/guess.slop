@@ -1,0 +1,12 @@
+main():
+  secret=42
+  guess=0
+  @ guess!=secret:
+    guess=%<"Guess: "
+    ? guess<secret:
+      >"Too low"
+    |? guess>secret:
+      >"Too high"
+  >"Correct!"
+
+main()
