@@ -297,11 +297,12 @@
 
         <div class="examples">
             <span style="color: var(--dim); font-size: 0.7rem; margin-right: 0.5rem;">Examples:</span>
-            <button class="example-btn" data-code="F{_2&lt;?{}{_1-F\2-F+}}10F;">Fib(10)</button>
-            <button class="example-btn" data-code="G{_2&lt;?{.1}{_1-G*}}6G;">Fact(6)</button>
-            <button class="example-btn" data-code="5 3+;">5 + 3</button>
-            <button class="example-btn" data-code="E{2%0=}7E;">Is Even</button>
-            <button class="example-btn" data-code="M{\_>?{.}{\}.}8 5M;">Max(8,5)</button>
+            <button class="example-btn" onclick="setCode('fib')">Fib(10)</button>
+            <button class="example-btn" onclick="setCode('fact')">Fact(6)</button>
+            <button class="example-btn" onclick="setCode('add')">5+3</button>
+            <button class="example-btn" onclick="setCode('max')">Max</button>
+            <button class="example-btn" onclick="setCode('gcd')">GCD</button>
+            <button class="example-btn" onclick="setCode('even')">IsEven</button>
         </div>
 
         <div class="error" id="error"></div>
@@ -312,7 +313,7 @@
                     <span class="label">SSv2 Input</span>
                     <span class="tokens"><span id="ssv2-badge">0</span> tokens</span>
                 </div>
-                <textarea id="input" spellcheck="false" placeholder="Enter SSv2 code...">F{_2<?{}{_1-F\2-F+}}10F;</textarea>
+                <textarea id="input" spellcheck="false" placeholder="Enter SSv2 code...">G{_2<?{.1}{_1-G*}}5G;</textarea>
             </div>
             <div class="panel python-panel">
                 <div class="panel-header">
@@ -402,13 +403,20 @@
             debounce = setTimeout(execute, 300);
         });
 
-        // Example buttons
-        document.querySelectorAll('.example-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                input.value = btn.dataset.code;
-                execute();
-            });
-        });
+        // Example code snippets
+        const examples = {
+            fib: 'F{_2<?{}{_1-F\\2-F+}}10F;',
+            fact: 'G{_2<?{.1}{_1-G*}}6G;',
+            add: '5 3+;',
+            even: 'E{2%0=}7E;',
+            max: 'M{b:a:a b>?{a}{b}}8 5M;',
+            gcd: 'G{b:a:b 0=!@{a b%c:b a:c b:b 0=!}a}24 36G;'
+        };
+
+        function setCode(name) {
+            input.value = examples[name] || '';
+            execute();
+        }
 
         // Initial execute
         execute();
